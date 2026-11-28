@@ -56,6 +56,15 @@ def _cleanup(paths):
                 pass
 
 
+
+async def _say_failed(message, text):
+    """Reply instead of staying silent when a pasted link can't be downloaded."""
+    try:
+        await message.reply(text, mention_author=False)
+    except discord.HTTPException:
+        pass
+
+
 class Instagram(commands.Cog):
     ig = app_commands.Group(name="ig", description="Download Instagram media & forward new posts/stories")
 
@@ -98,6 +107,7 @@ class Instagram(commands.Cog):
                 description="Download an Instagram post/reel/carousel/story at native resolution")
     @app_commands.describe(url="An instagram.com post, reel, tv or story link")
     async def get(self, interaction: discord.Interaction, url: str):
+        url = (instagram.find_links(url) or [url])[0]
         if not instagram.is_downloadable_url(url):
             await interaction.response.send_message(
                 "I can only download a single Instagram **post/reel** link "
@@ -243,6 +253,8 @@ class Instagram(commands.Cog):
                                      self._workdir(), self.bot.ig_proxy)
             except Exception:
                 log.exception("auto-download failed for %s", url)
+                await _say_failed(message, "Sorry — I couldn't download that Instagram link. "
+                                  "It may be private or expired, or the bot needs fresh cookies.")
         await suppress_link_embeds(message, self.bot.cfg)
 
     # ---- paced scheduler (per-burner, slow) -------------------------------

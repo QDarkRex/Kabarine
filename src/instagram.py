@@ -24,8 +24,11 @@ import tempfile
 
 import requests
 
-# Matches instagram.com post/reel/tv/story/profile links (incl. share-suffixed ones).
-_URL_RE = re.compile(r"https?://(?:www\.)?instagram\.com/[^\s<>()]+", re.IGNORECASE)
+# Matches instagram.com post/reel/tv/story/profile links (incl. share-suffixed ones), also
+# m.instagram.com, instagr.am and links pasted without https://.
+_URL_RE = re.compile(r"(?<![\w.@/])(?:https?://)?(?:(?:www|m)\.)?(?:instagram\.com|instagr\.am)/[^\s<>()]+",
+                     re.IGNORECASE)
+_HOST_RE = re.compile(r"^(?:https?://)?(?:(?:www|m)\.)?(?:instagram\.com|instagr\.am)", re.IGNORECASE)
 
 # What we treat as postable media (everything else gallery-dl writes — .json sidecars,
 # .txt — is metadata we read then ignore). Note: .m4a is intentionally absent — see the
@@ -41,14 +44,15 @@ _CHROME_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 def find_links(text):
     """Return all Instagram URLs found in a string (used for chat auto-detect)."""
-    return _URL_RE.findall(text or "")
+    # Rewritten to the https://www.instagram.com form that gallery-dl and the filters expect.
+    return [_HOST_RE.sub("https://www.instagram.com", u) for u in _URL_RE.findall(text or "")]
 
 
 # Only a single post/reel is downloadable. A LIVE room never ends, and a bare profile
 # link makes gallery-dl walk the WHOLE account until the timeout fires -- both looked
 # like "the bot hangs forever" in practice.
 _POST_URL_RE = re.compile(
-    r"instagram\.com/(?:[^/\s]+/)?(?:p|reel|reels|tv)/[A-Za-z0-9_-]+", re.IGNORECASE)
+    r"instagram\.com/(?:(?:[^/\s]+/)?(?:p|reel|reels|tv)|share)/[A-Za-z0-9_-]+", re.IGNORECASE)
 _IG_LIVE_RE = re.compile(r"instagram\.com/(?:[^/\s]+/)?live(?:[/?#]|$)", re.IGNORECASE)
 # Story links gallery-dl fetches directly: one item (/stories/<user>/<id>/), a user's
 # current set (/stories/<user>/) or a highlight (/stories/highlights/<id>/, or the

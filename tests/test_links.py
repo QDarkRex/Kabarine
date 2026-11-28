@@ -168,3 +168,23 @@ def test_failed_compress_leaves_no_partial_file(monkeypatch, tmp_path):
     monkeypatch.setattr(discord_post.asyncio, "create_subprocess_exec", spawn)
     assert asyncio.run(discord_post._compress(str(src), 50)) is None
     assert not out.exists() and src.exists()
+
+
+def test_instagram_link_variants_are_found_and_normalized():
+    from src import instagram
+    found = instagram.find_links(
+        "a https://m.instagram.com/reel/DAbc123/ b instagr.am/p/DAbc123/ "
+        "c instagram.com/reel/DAbc123/?igsh=x d https://www.instagram.com/share/BAbc123/ "
+        "e someone@instagram.com/x f notinstagram.com/p/DAbc123/")
+    assert found == ["https://www.instagram.com/reel/DAbc123/",
+                     "https://www.instagram.com/p/DAbc123/",
+                     "https://www.instagram.com/reel/DAbc123/?igsh=x",
+                     "https://www.instagram.com/share/BAbc123/"]
+    assert all(instagram.is_downloadable_url(u) for u in found)
+
+
+def test_tiktok_failure_reply_names_age_restriction():
+    from cogs import ondemand
+    assert "age-restricted" in ondemand.failure_text(RuntimeError(
+        "ERROR: [TikTok] 1: This post may not be comfortable for some audiences. Log in for access."))
+    assert "age-restricted" not in ondemand.failure_text(RuntimeError("HTTP Error 404"))
