@@ -49,7 +49,7 @@ class OnDemand(commands.Cog):
         for url in links[:3]:  # cap per message
             try:
                 async with message.channel.typing():
-                    await handle_url(message.channel, url, self.bot.cfg, self.bot.cookies,
+                    await handle_url(message.channel, url, self.bot.cfg, self.bot.paste_cookies,
                                      self._workdir(), self.bot.proxy)
             except tiktok.LiveContentError as e:
                 log.info("skipped %s (%s)", url, e)

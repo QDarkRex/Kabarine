@@ -237,7 +237,7 @@ class Tracking(commands.Cog):
             return
         await interaction.response.defer()
         try:
-            await handle_url(interaction.channel, url, self.bot.cfg, self.bot.cookies,
+            await handle_url(interaction.channel, url, self.bot.cfg, self.bot.paste_cookies,
                              self._workdir(), self.bot.proxy)
             await interaction.followup.send("✅ Done.", ephemeral=True)
         except tiktok.LiveContentError as e:

@@ -14,15 +14,15 @@ load_dotenv()
 log = get_logger(__name__)
 
 
-def _resolve_cookies():
-    path = os.getenv("TIKTOK_COOKIES") or ""
+def _resolve_cookies(var="TIKTOK_COOKIES"):
+    path = os.getenv(var) or ""
     path = path.strip()
     if not path:
         return None
     if not os.path.exists(path):
-        log.warning("TIKTOK_COOKIES set to %s but file not found — continuing without cookies", path)
+        log.warning("%s set to %s but file not found — continuing without cookies", var, path)
         return None
-    log.info("using TikTok cookies from %s", path)
+    log.info("using TikTok cookies from %s (%s)", path, var)
     return path
 
 
@@ -98,6 +98,9 @@ async def _run():
     bot.cfg = cfg
     bot.db_path = db_path
     bot.cookies = _resolve_cookies()
+    # Burner login for pasted links and /tt get only (age-restricted posts); the pollers
+    # stay anonymous so the burner isn't spent on constant listing.
+    bot.paste_cookies = _resolve_cookies("TIKTOK_PASTE_COOKIES") or bot.cookies
     bot.proxy = (os.getenv("TIKTOK_PROXY") or "").strip() or None
     if bot.proxy:
         log.info("routing TikTok requests through a proxy")  # don't log the URL (may hold creds)
