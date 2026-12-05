@@ -10,6 +10,7 @@ import asyncio
 import os
 import random
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Union
 
 import discord
@@ -20,6 +21,7 @@ from src import db, mentions, monitor, tiktok, tiktok_story
 from src.discord_post import handle_url
 from src.log import get_logger
 
+WIB = timezone(timedelta(hours=7))  # Indonesia has no DST
 log = get_logger(__name__)
 
 # Where /tt add can route videos: a normal channel or a thread.
@@ -262,6 +264,12 @@ class Tracking(commands.Cog):
         floor = float(self.bot.cfg.get("min_request_spacing", 1.5))
         return max(floor, target / max(account_count, 1))
 
+    def _busy_factor(self, now=None):
+        """Spacing multiplier for TikTok's busy hours (13-16 WIB by default), when most 429s happen."""
+        start, end = self.bot.cfg.get("tiktok_busy_hours_wib", [13, 16])
+        hour = (now or datetime.now(WIB)).hour
+        return float(self.bot.cfg.get("tiktok_busy_slowdown", 2)) if start <= hour < end else 1.0
+
     def _jittered(self, spacing):
         j = float(self.bot.cfg.get("request_jitter", 0.5))
         return max(0.1, spacing + random.uniform(-j, j))
@@ -295,7 +303,7 @@ class Tracking(commands.Cog):
             await asyncio.sleep(10)  # nothing tracked yet — idle, don't busy-loop
             return
 
-        spacing = self._spacing(len(by_user)) * self._backoff
+        spacing = self._spacing(len(by_user)) * self._backoff * self._busy_factor()
         failures = 0
         for username, subs in by_user.items():
             if not await self._check_account(username, subs):
@@ -375,7 +383,7 @@ class Tracking(commands.Cog):
             return
         target = float(self.bot.cfg.get("tiktok_story_sweep_seconds", 600))
         floor = float(self.bot.cfg.get("tiktok_story_min_spacing", 3))
-        spacing = max(floor, target / len(by_user))
+        spacing = max(floor, target / len(by_user)) * self._busy_factor()
         failures = 0
         for username, subs in by_user.items():
             if not await self._check_stories(username, subs):

@@ -10,6 +10,8 @@ sweep_target_seconds: 150   # re-check each account roughly every ~2.5 min
 min_request_spacing: 1.5    # safety floor: never request faster than this (seconds)
 request_jitter: 0.5         # +/- random seconds added to spacing (less robotic)
 playlist_scan_count: 5      # how many recent videos to scan per check
+tiktok_busy_hours_wib: [13, 16]  # TikTok 429s cluster here (WIB, end exclusive)...
+tiktok_busy_slowdown: 2          # ...so both TikTok sweeps run this many times slower
 
 # TikTok stories (/tt add type:stories) — own, slower poller. A story stays up 24h,
 # so a check every ~10 min is plenty and keeps the request rate low.
