@@ -44,29 +44,62 @@ Also:
 
 ## Quick start
 
-You need Docker and a Discord bot token.
+You need Docker Engine with the Compose plugin and a Discord application you can manage.
 
-1. In the [Discord Developer Portal](https://discord.com/developers/applications), create
-   an application, add a bot, turn on the **Message Content Intent**, and copy the token.
-2. Invite it with the `bot` + `applications.commands` scopes. Give it Send Messages, Attach
-   Files, Embed Links and, if you want link previews tidied up, Manage Messages.
-3. Run it:
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), choose
+   **New Application**, open **Bot**, then **Reset Token** and copy the new token. Keep it
+   private. Under **Privileged Gateway Intents**, enable **Message Content Intent**; the
+   bot uses this to notice pasted links. Save changes.
+2. In the application's **Installation** page, enable **Guild Install** and select
+   `bot` and `applications.commands` under **Default Install Settings**. Grant **View
+   Channels**, **Send Messages**, **Attach Files**, and **Embed Links**. Add **Send
+   Messages in Threads** if you plan to post into threads, and **Manage Messages** only if
+   you want link-preview embeds suppressed. Use the **Discord Provided Link** to add the
+   app to your server. See Discord's
+   [Getting Started guide](https://docs.discord.com/developers/quick-start/getting-started).
+3. Clone the repo and create the private environment file:
 
 ```bash
 git clone https://github.com/QDarkRex/Kabarine.git kabarine
 cd kabarine
-cp .env.example .env        # paste BOT_TOKEN
+cp .env.example .env
+mkdir -p data
+```
+
+Set `BOT_TOKEN` in `.env`. For Instagram, export Netscape-format cookies from a throwaway
+account to a file such as `data/ig_cookies.txt`, then set
+`IG_COOKIES=/bot/data/ig_cookies.txt` in `.env`. TikTok works without cookies for public
+accounts. If you use TikTok cookies, store the file in `data/` and set
+`TIKTOK_COOKIES=/bot/data/tiktok_cookies.txt` in `.env`. Keep cookie contents in the local
+files and out of Git.
+
+For the first install, the default Compose file builds from source and mounts the example
+`configs.yml` and persistent `data/` directory:
+
+```bash
 docker compose up -d --build
 docker compose logs -f      # wait for "is online" and "synced 3 slash command(s)"
 ```
 
-You'll get a DM from the bot saying it's running. Then, in your server:
+On startup the bot sends a running notice to the configured health alert channel, or DMs
+the Discord application owner by default. Slash commands usually appear after the initial
+Discord sync. Available commands:
+
+- `/tt add`, `/tt remove`, `/tt list`, `/tt get`
+- `/ig add`, `/ig remove`, `/ig list`, `/ig get`
+- `/x get`
+
+For example:
 
 ```
 /tt add username:khaby.lame type:both tag:@TikTok
 /ig get url:https://www.instagram.com/p/...
 /x get url:https://x.com/.../status/...
 ```
+
+`/tt add` and `/ig add` accept account handles, channel, content type, and an optional
+role/person tag. The `get` commands take a post URL. Paste detection can also download
+supported links when enabled in `configs.yml`.
 
 `/tt add` also accepts a link to one of the account's videos, which is more reliable than the
 bare username.
@@ -96,10 +129,37 @@ needs `docker compose restart`. Anything you leave out uses the default in
   comma-separated to spread the load, and `IG_PROXIES` pairs one proxy with each.
 - `TIKTOK_COOKIES` and `TIKTOK_PROXY` are optional. TikTok works anonymously.
 
+The checked-in `configs.yml` is a public example. Keep your customized copy local and out
+of Git; Compose mounts it into the container, so these settings do not require an image
+rebuild. `data/` contains the SQLite database, temporary downloads, and any cookie files;
+it is bind-mounted and persists across container recreation.
+
+### Optional: run a published GHCR image
+
+The source-built Compose setup above works before an image is published. After the owner
+approves and manually runs the **publish image** workflow in GitHub Actions, GHCR will
+contain `ghcr.io/qdarkrex/kabarine:latest` and a commit-SHA tag. Package visibility may
+initially be private. If pulling requires authentication, sign in with
+`docker login ghcr.io` using an account with read access to the package.
+
+To use it, change the `tiktokbot` service in `compose.yml` from `build: .` to
+`image: ghcr.io/qdarkrex/kabarine:latest`, preserving the existing env file, data and
+`configs.yml` mounts. Then start with `docker compose up -d`. The explicit config mount is
+needed because the image intentionally contains no local config or secret files.
+
 Deploying to a server, updating and moving hosts: [docs/deploy.md](docs/deploy.md). Asking a
 friend to host it: [docs/hosting-on-a-friends-server.md](docs/hosting-on-a-friends-server.md).
 
 ## Good to know
+
+- **Troubleshooting:** check `docker compose logs --tail=200 tiktokbot` first. A missing
+  token means `.env` was not filled or Compose was started from the wrong directory. If
+  slash commands are absent, confirm the app was installed in the intended server with
+  both `bot` and `applications.commands`. Check for `synced 3 slash command(s)` in the logs
+  and give Discord a moment to refresh. For an Instagram login-wall error, check that
+  `IG_COOKIES` points to a file under the mounted `data/` directory and that the cookies
+  are still valid. After changing `.env`, use `docker compose up -d`; after changing only
+  `configs.yml`, use `docker compose restart`.
 
 - **Sites change, extractors catch up.** yt-dlp and gallery-dl are pinned to versions that
   were verified working. When TikTok or Instagram changes something, the bot DMs you and

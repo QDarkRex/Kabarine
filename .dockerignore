@@ -1,15 +1,7 @@
-__pycache__/
-*.pyc
-*.pyo
-.git/
-.gitignore
-data/
-.env
-cookies.txt
-*.db
-.venv/
-venv/
-docs/
-tests/
-watchdog/
-.pytest_cache/
+# Keep only runtime source and pinned dependencies in the build context.
+*
+!Dockerfile
+!requirements.txt
+!bot.py
+!src/**/*.py
+!cogs/**/*.py
