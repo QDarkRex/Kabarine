@@ -15,7 +15,9 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY bot.py ./
+COPY src/ ./src/
+COPY cogs/ ./cogs/
 
 # Container starts as root ONLY to make the mounted ./data writable, then immediately
 # drops to the unprivileged 'appuser' for the actual bot process.
