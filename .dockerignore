@@ -2,6 +2,7 @@
 *
 !Dockerfile
 !requirements.txt
+!requirements-youtube.txt
 !bot.py
 !src/**/*.py
 !cogs/**/*.py
