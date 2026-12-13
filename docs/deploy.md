@@ -12,7 +12,7 @@ cp .env.example .env && chmod 600 .env
 nano .env                          # BOT_TOKEN; optionally IG_COOKIES / proxies
 nano configs.yml                   # at least max_upload_mb for your server's boost level
 docker compose up -d --build       # first build takes a minute or two
-docker compose logs -f             # "is online", "synced 3 slash command(s)"
+docker compose logs -f             # "is online", "synced 4 slash command(s)"
 ```
 
 Cookie files go in `data/` (for example `data/ig_cookies.txt`, then

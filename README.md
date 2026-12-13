@@ -9,7 +9,8 @@
 **A self-hosted Discord bot that delivers TikTok, Instagram and X posts to your server —
 including TikTok & Instagram stories.** It watches accounts you choose and reposts their new
 videos, photos and stories into a channel (pinging a role if you like), and turns any pasted
-link into the actual media, at native resolution, without watermarks.
+link into the actual media, at native resolution, without watermarks. It also handles public YouTube Shorts
+through /yt get.
 
 > ⚠️ **Vibe-coded, proudly and a little nervously.** Almost every line here was written by an
 > AI while a human described what they wanted in Indonesian, usually around 2 AM, then
@@ -25,6 +26,7 @@ link into the actual media, at native resolution, without watermarks.
 | **TikTok** | `/tt get <url>` or just paste a link. Videos, photo/slideshow posts | `/tt add` → new **videos** and/or **stories**, each labelled "🎬 TikTok Post" / "📖 TikTok Story" |
 | **Instagram** | `/ig get <url>` or paste. Posts, reels, carousels (photos *and* videos), story & highlight links | `/ig add` → new **posts** and/or **stories** (needs a burner login) |
 | **X / Twitter** | `/x get <url>` or paste. Original-size photos, best-quality video | — (try [Tweetcord](https://github.com/Yuuzi261/Tweetcord) for that) |
+| **YouTube Shorts** | `/yt get <url>` for one public Short | — |
 
 Also:
 
@@ -78,7 +80,7 @@ For the first install, the default Compose file builds from source and mounts th
 
 ```bash
 docker compose up -d --build
-docker compose logs -f      # wait for "is online" and "synced 3 slash command(s)"
+docker compose logs -f      # wait for "is online" and "synced 4 slash command(s)"
 ```
 
 On startup the bot sends a running notice to the configured health alert channel, or DMs
@@ -95,6 +97,7 @@ For example:
 /tt add username:khaby.lame type:both tag:@TikTok
 /ig get url:https://www.instagram.com/p/...
 /x get url:https://x.com/.../status/...
+/yt get url:https://www.youtube.com/shorts/<video-id>
 ```
 
 `/tt add` and `/ig add` accept account handles, channel, content type, and an optional
@@ -155,7 +158,7 @@ friend to host it: [docs/hosting-on-a-friends-server.md](docs/hosting-on-a-frien
 - **Troubleshooting:** check `docker compose logs --tail=200 tiktokbot` first. A missing
   token means `.env` was not filled or Compose was started from the wrong directory. If
   slash commands are absent, confirm the app was installed in the intended server with
-  both `bot` and `applications.commands`. Check for `synced 3 slash command(s)` in the logs
+  both `bot` and `applications.commands`. Check for `synced 4 slash command(s)` in the logs
   and give Discord a moment to refresh. For an Instagram login-wall error, check that
   `IG_COOKIES` points to a file under the mounted `data/` directory and that the cookies
   are still valid. After changing `.env`, use `docker compose up -d`; after changing only
@@ -176,6 +179,14 @@ friend to host it: [docs/hosting-on-a-friends-server.md](docs/hosting-on-a-frien
 
 ## Development
 
+The Docker image includes Deno and a dedicated yt-dlp environment for Shorts. To run
+`/yt get` outside Docker, install Deno on your PATH and create a second Python environment
+with `python -m venv .venv/youtube`. In that environment, install
+`requirements-youtube.txt` with pip and set `KABARINE_YOUTUBE_PYTHON` to the full path of its
+Python executable (`bin/python` on Linux or macOS, `Scripts/python.exe` on Windows).
+[Deno setup](https://github.com/yt-dlp/yt-dlp/wiki/ejs)
+
+
 ```bash
 python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt pytest     # bin/ instead of Scripts/ on Linux/macOS
@@ -193,7 +204,7 @@ both of them work on this code.
 Kabarine isn't a GitHub fork of anything. It was written from scratch, but it stands on a
 lot of other people's work:
 
-- **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** downloads TikTok videos and photo posts and
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp)** downloads YouTube Shorts, TikTok videos and photo posts and
   reads account listings.
 - **[gallery-dl](https://github.com/mikf/gallery-dl)** handles Instagram posts and stories, and
   the TikTok story listing.

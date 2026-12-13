@@ -42,7 +42,7 @@ tests/                 pytest suite (fake Discord, temp SQLite, canned extractor
 watchdog/              tiny stdlib-only container that alerts when a bot's heartbeat goes stale
 ```
 
-Three slash groups: `/tt`, `/ig`, `/x`. The token lives in the gitignored `.env`.
+The four slash groups are `/tt`, `/ig`, `/x`, and `/yt`. The token lives in the gitignored `.env`.
 
 ---
 
@@ -224,7 +224,7 @@ See [docs/deploy.md](docs/deploy.md). Container `tiktokbot`, `data/` bind-mounte
   (e.g. cookies) via a throwaway root container:
   `docker run --rm -v $PWD/data:/data -v ~/file:/f:ro --entrypoint cp <image> /f /data/file`.
 - Health check: the bot DMs its owner "✅ Media bot running" on start; the logs show `tiktok poller alive`,
-  `tiktok story poller alive`, `... is online`, `synced 3 slash command(s)`.
+  `tiktok story poller alive`, `... is online`, `synced 4 slash command(s)`.
 
 ---
 
